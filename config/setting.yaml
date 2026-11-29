@@ -53,3 +53,11 @@ tables:
 # 只按来源的 preserve_on_cleanup 清表。
 startup:
   cleanup_on_startup: false
+
+# 自动更新配置（基于 GitHub Releases 与国内加速镜像）
+auto_update:
+  enabled: true
+  check_on_startup: true
+  channel: 'stable'
+  repo: 'jiegun314/ssr-go'
+

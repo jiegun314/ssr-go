@@ -31,6 +31,7 @@ import {
   ListTree,
   Merge,
   Pencil,
+  RefreshCw,
   Search,
   Share2,
   SlidersHorizontal,
@@ -495,9 +496,18 @@ type AboutModalProps = {
   info: AboutInfo | null;
   onIconClick: () => void;
   onClose: () => void;
+  onCheckUpdate?: () => void;
+  checkingUpdate?: boolean;
 };
 
-export function AboutModal({ open, info, onIconClick, onClose }: AboutModalProps) {
+export function AboutModal({
+  open,
+  info,
+  onIconClick,
+  onClose,
+  onCheckUpdate,
+  checkingUpdate,
+}: AboutModalProps) {
   return (
     <Modal
       className="about-window"
@@ -521,7 +531,19 @@ export function AboutModal({ open, info, onIconClick, onClose }: AboutModalProps
         <div className="about-tagline">{info?.tagline ?? ""}</div>
         <div className="about-summary">{ABOUT_SUMMARY}</div>
         <div className="about-version" title={info?.detail ?? ""}>
-          {info?.version ?? ""}
+          <span>{info?.version ?? ""}</span>
+          {onCheckUpdate && (
+            <Button
+              size="small"
+              type="link"
+              style={{ marginLeft: 8, padding: 0, height: "auto" }}
+              icon={<RefreshCw size={12} />}
+              onClick={onCheckUpdate}
+              loading={checkingUpdate}
+            >
+              检查更新
+            </Button>
+          )}
         </div>
         <Descriptions className="about-table" size="small" bordered column={1}>
           <Descriptions.Item label="数据目录">{info?.dataDir || "—"}</Descriptions.Item>

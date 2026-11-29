@@ -21,6 +21,7 @@ import (
 	"github.com/jiegun314/ssr-go/internal/paths"
 	"github.com/jiegun314/ssr-go/internal/share"
 	"github.com/jiegun314/ssr-go/internal/store"
+	"github.com/jiegun314/ssr-go/internal/updater"
 )
 
 // LogLevel 是运行日志的级别。界面按它分栏目（全部 / 信息 / 成功 / 警告 / 错误）并着色，
@@ -89,6 +90,12 @@ type App struct {
 	shareLayoutDone bool
 	// localMode 是管理员登录时选择的"本地模式"：本次会话不用共享盘（不发布/不对齐/不门禁）。
 	localMode bool
+
+	// 自动更新状态
+	updaterMu      sync.Mutex
+	updateProgress updater.Progress
+	updateZipFile  string
+	updateStaging  string
 }
 
 // ImportState 是一个来源的界面状态（对应现有界面的状态标签与圆点）。
@@ -144,6 +151,9 @@ func (app *App) startup(ctx context.Context) {
 			"配置 %s 缺失，已用默认配置 %s 生成", name,
 			filepath.Join("config", config.DefaultsDirectory, name)))
 	}
+	for _, name := range loader.Migrated {
+		app.appendLog(LogInfo, fmt.Sprintf("已自动从新版本默认配置合并补齐 %s", name))
+	}
 	// 兜一层配置快照：默认文件只解决"缺失"，改坏了还得能回退。
 	if snapshot, err := configsnapshot.SnapshotUserConfig(loader.Resolver.ConfigDir, time.Now()); err != nil {
 		app.appendLog(LogWarning, "配置快照失败："+err.Error())
@@ -170,6 +180,8 @@ func (app *App) startup(ctx context.Context) {
 	if len(app.users) == 0 {
 		app.startSingleUserSession()
 	}
+	// 启动时在后台静默检查更新（延迟 3 秒，不阻塞应用启动）
+	go app.startupCheckUpdate()
 }
 
 // wireConfiguration 用给定 loader 装配依赖：启动与「保存后热重载」共用这一条路径。

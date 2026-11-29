@@ -8,9 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"time"
-
-	"github.com/jiegun314/ssr-go/internal/config"
 )
 
 // configSnapshotDirectory 是配置快照目录（放在配置目录下的隐藏目录里，不打扰用户）。
@@ -63,18 +62,25 @@ func SnapshotUserConfig(configDir string, now time.Time) (string, error) {
 	return target, nil
 }
 
-// readConfigFiles 读配置目录里四份 YAML 的内容（缺的那份直接跳过）。
+// readConfigFiles 读配置目录里全部 YAML 文件的内容（缺的那份直接跳过）。
 func readConfigFiles(directory string) (map[string][]byte, error) {
+	entries, err := os.ReadDir(directory)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
 	files := map[string][]byte{}
-	for _, name := range config.ConfigFileNames {
-		content, err := os.ReadFile(filepath.Join(directory, name))
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".yaml") {
+			continue
+		}
+		content, err := os.ReadFile(filepath.Join(directory, entry.Name()))
 		if err != nil {
-			if os.IsNotExist(err) {
-				continue
-			}
 			return nil, err
 		}
-		files[name] = content
+		files[entry.Name()] = content
 	}
 	return files, nil
 }

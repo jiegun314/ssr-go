@@ -14,8 +14,16 @@ export function AlignSource(arg1) {
   return window['go']['app']['App']['AlignSource'](arg1);
 }
 
+export function ApplyUpdateAndRestart() {
+  return window['go']['app']['App']['ApplyUpdateAndRestart']();
+}
+
 export function BackupDatabase() {
   return window['go']['app']['App']['BackupDatabase']();
+}
+
+export function CheckUpdate() {
+  return window['go']['app']['App']['CheckUpdate']();
 }
 
 export function CleanupShareVersions(arg1) {
@@ -60,6 +68,10 @@ export function ExportReviewData(arg1, arg2) {
 
 export function GetShareRoot() {
   return window['go']['app']['App']['GetShareRoot']();
+}
+
+export function GetUpdateProgress() {
+  return window['go']['app']['App']['GetUpdateProgress']();
 }
 
 export function ImportSource(arg1, arg2) {
@@ -208,4 +220,8 @@ export function ShowAbout() {
 
 export function ShowSettings() {
   return window['go']['app']['App']['ShowSettings']();
+}
+
+export function StartUpdate(arg1) {
+  return window['go']['app']['App']['StartUpdate'](arg1);
 }

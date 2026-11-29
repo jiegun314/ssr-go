@@ -5,8 +5,6 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
-
-	"github.com/jiegun314/ssr-go/internal/config"
 )
 
 // TestConfigSnapshotKeepsTheLastFewVersions 固定启动快照的策略：
@@ -17,11 +15,11 @@ func TestConfigSnapshotKeepsTheLastFewVersions(t *testing.T) {
 	if err := os.MkdirAll(configDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	settingPath := filepath.Join(configDir, config.SettingFile)
+	settingPath := filepath.Join(configDir, "setting.yaml")
 	if err := os.WriteFile(settingPath, []byte("APP_NAME: \"test\"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(configDir, config.ImportMappingFile),
+	if err := os.WriteFile(filepath.Join(configDir, "excel_import_mapping.yaml"),
 		[]byte("version: \"1.0\"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +32,7 @@ func TestConfigSnapshotKeepsTheLastFewVersions(t *testing.T) {
 	if filepath.Base(first) != "20260920-223000" {
 		t.Errorf("快照目录名 = %q；want 20260920-223000", filepath.Base(first))
 	}
-	if _, err := os.Stat(filepath.Join(first, config.SettingFile)); err != nil {
+	if _, err := os.Stat(filepath.Join(first, "setting.yaml")); err != nil {
 		t.Errorf("快照里缺少配置文件：%v", err)
 	}
 

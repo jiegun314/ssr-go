@@ -1152,3 +1152,58 @@ export namespace share {
 
 }
 
+export namespace updater {
+	
+	export class Progress {
+	    total_bytes: number;
+	    downloaded_bytes: number;
+	    percentage: number;
+	    speed_bytes_per_sec: number;
+	    status: string;
+	    error?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Progress(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.total_bytes = source["total_bytes"];
+	        this.downloaded_bytes = source["downloaded_bytes"];
+	        this.percentage = source["percentage"];
+	        this.speed_bytes_per_sec = source["speed_bytes_per_sec"];
+	        this.status = source["status"];
+	        this.error = source["error"];
+	    }
+	}
+	export class ReleaseInfo {
+	    version: string;
+	    tag_name: string;
+	    release_notes: string;
+	    published_at: string;
+	    asset_url: string;
+	    asset_name: string;
+	    asset_size: number;
+	    is_newer: boolean;
+	    current_version: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new ReleaseInfo(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.version = source["version"];
+	        this.tag_name = source["tag_name"];
+	        this.release_notes = source["release_notes"];
+	        this.published_at = source["published_at"];
+	        this.asset_url = source["asset_url"];
+	        this.asset_name = source["asset_name"];
+	        this.asset_size = source["asset_size"];
+	        this.is_newer = source["is_newer"];
+	        this.current_version = source["current_version"];
+	    }
+	}
+
+}
+

@@ -103,6 +103,8 @@ type Loader struct {
 	// Bootstrapped 记录本次补齐过的文件（配置文件缺失时从 defaults/ 复制过来的），
 	// 交给启动日志说明情况。
 	Bootstrapped []string
+	// Migrated 记录本次迁移更新过的文件（defaults 中有新配置项合并入正式配置）。
+	Migrated []string
 }
 
 // DefaultsDirectory 是发布包里默认配置所在子目录：config/defaults/*.yaml。
@@ -136,6 +138,13 @@ func NewLoader(explicitConfigDir string) (*Loader, error) {
 		return nil, err
 	}
 	loader.Bootstrapped = bootstrapped
+	report, err := loader.MigrateConfigFiles()
+	if err != nil {
+		return nil, err
+	}
+	if report != nil {
+		loader.Migrated = report.MigratedFiles
+	}
 	return loader, nil
 }
 

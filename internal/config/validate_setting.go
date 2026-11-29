@@ -50,6 +50,22 @@ func (loader *Loader) ValidateSetting(setting map[string]any) error {
 			return errorf(`setting.APP_VERSION must be a semantic version like "0.1.23"`)
 		}
 	}
+	if autoUpdateVal, present := setting["auto_update"]; present && autoUpdateVal != nil {
+		autoUpdate, err := requireMapping(autoUpdateVal, "setting.auto_update")
+		if err != nil {
+			return err
+		}
+		if enabled, present := autoUpdate["enabled"]; present {
+			if _, ok := enabled.(bool); !ok {
+				return errorf("setting.auto_update.enabled must be boolean")
+			}
+		}
+		if checkOnStartup, present := autoUpdate["check_on_startup"]; present {
+			if _, ok := checkOnStartup.(bool); !ok {
+				return errorf("setting.auto_update.check_on_startup must be boolean")
+			}
+		}
+	}
 	return nil
 }
 

@@ -37,9 +37,10 @@ import { AlignPanel } from "./components/AlignPanel";
 import { IconButton } from "./components/IconButton";
 import { NMPAModal } from "./components/NMPAModal";
 import { StatusModal } from "./components/StatusModal";
+import { UpdateModal } from "./components/UpdateModal";
 import { recordIconClick } from "./iconClicks";
 import { LoginScreen } from "./components/LoginScreen";
-import type { app } from "../wailsjs/go/models";
+import type { app, updater } from "../wailsjs/go/models";
 import {
   AboutModal,
   HiddenModal,
@@ -148,6 +149,11 @@ export default function App() {
   const [aboutOpen, setAboutOpen] = useState(false);
   const [about, setAbout] = useState<AboutInfo | null>(null);
   const [hiddenOpen, setHiddenOpen] = useState(false);
+  const [updateOpen, setUpdateOpen] = useState(false);
+  const [updateRelease, setUpdateRelease] = useState<updater.ReleaseInfo | null>(null);
+  const [updateProgress, setUpdateProgress] = useState<updater.Progress | null>(null);
+  const [downloadingUpdate, setDownloadingUpdate] = useState(false);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
   // 左侧两个模块（数据导入 + 操作日志）可以整体收起，把整个窗口宽度让给右边的结果表
   const [leftCollapsed, setLeftCollapsed] = useState(false);
 
@@ -768,6 +774,50 @@ export default function App() {
     setHiddenOpen(false);
   }, [stopVoice]);
 
+  const handleCheckUpdate = useCallback(async (manual = true) => {
+    setCheckingUpdate(true);
+    try {
+      const release = await call<updater.ReleaseInfo>("CheckUpdate");
+      if (release) {
+        if (release.is_newer) {
+          setUpdateRelease(release);
+          setUpdateOpen(true);
+        } else if (manual) {
+          setMessage({
+            title: "检查更新",
+            message: `当前已是最新版本 (${release.current_version})`,
+            failed: false,
+          });
+        }
+      } else if (manual) {
+        setMessage({
+          title: "检查更新失败",
+          message: "未能获取最新版本信息，请检查网络连接或稍后重试",
+          failed: true,
+        });
+      }
+    } catch (e) {
+      if (manual) {
+        setMessage({
+          title: "检查更新失败",
+          message: String(e),
+          failed: true,
+        });
+      }
+    } finally {
+      setCheckingUpdate(false);
+    }
+  }, []);
+
+  const handleStartUpdate = useCallback(async (assetUrl: string) => {
+    setDownloadingUpdate(true);
+    await call<void>("StartUpdate", assetUrl);
+  }, []);
+
+  const handleApplyUpdateAndRestart = useCallback(async () => {
+    await call<void>("ApplyUpdateAndRestart");
+  }, []);
+
   /* ---------- Go 侧事件 ---------- */
 
   useEffect(() => {
@@ -777,6 +827,22 @@ export default function App() {
       onEvent("show-about", () => void openAbout()),
       onEvent("show-settings", () => void openSettings()),
       onEvent("log-updated", (text) => setLog(String(text ?? ""))),
+      onEvent("update-available", (payload) => {
+        const info = payload as updater.ReleaseInfo;
+        if (info && info.is_newer) {
+          setUpdateRelease(info);
+          setUpdateOpen(true);
+        }
+      }),
+      onEvent("update-progress", (payload) => {
+        const prog = payload as updater.Progress;
+        if (prog) {
+          setUpdateProgress(prog);
+          if (prog.status === "ready" || prog.status === "error") {
+            setDownloadingUpdate(false);
+          }
+        }
+      }),
       onEvent("show-message", (payload) => {
         const data = payload as { title?: string; message?: string; failed?: boolean } | undefined;
         if (!data) return;
@@ -1139,6 +1205,17 @@ export default function App() {
         info={about}
         onIconClick={handleIconClick}
         onClose={() => setAboutOpen(false)}
+        onCheckUpdate={() => void handleCheckUpdate(true)}
+        checkingUpdate={checkingUpdate}
+      />
+      <UpdateModal
+        open={updateOpen}
+        release={updateRelease}
+        progress={updateProgress}
+        downloading={downloadingUpdate}
+        onStartUpdate={(url) => void handleStartUpdate(url)}
+        onApplyAndRestart={() => void handleApplyUpdateAndRestart()}
+        onClose={() => setUpdateOpen(false)}
       />
       <HiddenModal open={hiddenOpen} onClose={closeHidden} />
       <NMPAModal open={nmpaOpen} onClose={() => setNmpaOpen(false)} canManage={can("nmpa:manage")} />
