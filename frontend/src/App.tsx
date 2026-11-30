@@ -816,6 +816,12 @@ export default function App() {
 
   const handleApplyUpdateAndRestart = useCallback(async () => {
     await call<void>("ApplyUpdateAndRestart");
+    // 若未能退出重启（例如权限不足或发生错误），弹出提示
+    setMessage({
+      title: "应用更新未完成",
+      message: "未能自动完成替换并重启。请尝试退出程序后重新打开，或检查文件夹写入权限。",
+      failed: true,
+    });
   }, []);
 
   /* ---------- Go 侧事件 ---------- */

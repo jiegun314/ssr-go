@@ -29,7 +29,7 @@ type githubRelease struct {
 }
 
 var (
-	versionDigitsPattern = regexp.MustCompile(`^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?`)
+	versionDigitsPattern = regexp.MustCompile(`(\d+)\.(\d+)(?:\.(\d+))?`)
 	assetHrefPattern     = regexp.MustCompile(`href="([^"]*/releases/download/[^"]+)"`)
 )
 
@@ -222,8 +222,12 @@ func buildReleaseInfo(release *githubRelease, currentVersion string) *ReleaseInf
 	}
 }
 
-// NormalizeVersion 清理版本号前后的 "v"、"+dirty"、元数据，统一格式为 "X.Y.Z"。
+// NormalizeVersion 清理版本号前后的 "v"、"版本 "、"+dirty"、元数据，统一提取为 "X.Y" 或 "X.Y.Z"。
 func NormalizeVersion(v string) string {
+	match := versionDigitsPattern.FindString(v)
+	if match != "" {
+		return match
+	}
 	v = strings.TrimSpace(v)
 	v = strings.TrimPrefix(v, "v")
 	v = strings.TrimPrefix(v, "V")

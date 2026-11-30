@@ -79,7 +79,7 @@ describe("数据对齐面板", () => {
     renderPanel([status({ source: "product_category", label: "产品类别" })]);
 
     const card = document.querySelector(".align-source-card") as HTMLElement;
-    await user.hover(within(card).getByText("未对齐"));
+    await user.hover(within(card).getByText("未发布"));
     const tooltip = await screen.findByRole("tooltip");
     expect(tooltip).toHaveTextContent("共享盘：未发布");
   });

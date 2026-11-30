@@ -62,13 +62,19 @@ func ApplyPlatformUpdate(extractedDir, appBaseDir string) error {
 	_ = os.RemoveAll(oldApp)
 
 	if err := os.Rename(dstApp, oldApp); err != nil {
-		return fmt.Errorf("重命名原应用包失败：%w", err)
+		if errCopy := CopyTree(dstApp, oldApp); errCopy != nil {
+			return fmt.Errorf("备份原应用包失败：%w", err)
+		}
+		_ = os.RemoveAll(dstApp)
 	}
 
 	if err := os.Rename(srcApp, dstApp); err != nil {
-		// 恢复旧版本
-		_ = os.Rename(oldApp, dstApp)
-		return fmt.Errorf("安装新应用包失败：%w", err)
+		if errCopy := CopyTree(srcApp, dstApp); errCopy != nil {
+			// 恢复旧版本
+			_ = os.Rename(oldApp, dstApp)
+			return fmt.Errorf("安装新应用包失败：%w (复制回退错误: %v)", err, errCopy)
+		}
+		_ = os.RemoveAll(srcApp)
 	}
 
 	_ = os.RemoveAll(oldApp)

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/jiegun314/ssr-go/internal/buildinfo"
 	"github.com/jiegun314/ssr-go/internal/paths"
 	"github.com/jiegun314/ssr-go/internal/updater"
 	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
@@ -20,8 +21,18 @@ func (app *App) CheckUpdate() (*updater.ReleaseInfo, error) {
 			repo = r
 		}
 	}
-	about := app.About()
-	return updater.CheckUpdate(about.Version, repo)
+	return updater.CheckUpdate(app.currentAppVersion(), repo)
+}
+
+func (app *App) currentAppVersion() string {
+	version := ""
+	if app.loader != nil {
+		if setting, err := app.loader.LoadSetting(); err == nil {
+			version = text(setting["APP_VERSION"])
+		}
+	}
+	info := buildinfo.ReadBuildInfo(buildinfo.Options{AppVersion: version})
+	return info.Version
 }
 
 // StartUpdate 开始下载更新包
@@ -151,8 +162,7 @@ func (app *App) startupCheckUpdate() {
 		repo = r
 	}
 
-	about := app.About()
-	info, err := updater.CheckUpdate(about.Version, repo)
+	info, err := updater.CheckUpdate(app.currentAppVersion(), repo)
 	if err == nil && info != nil && info.IsNewer {
 		if app.context != nil {
 			wruntime.EventsEmit(app.context, "update-available", info)
