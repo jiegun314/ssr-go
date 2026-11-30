@@ -791,19 +791,41 @@ body {
   color: #0f172a;
 }
 
-/* 表头首尾格的圆角跟着内层容器走 4px（antd 默认 8px），不要露出尖角 */
+/* 表头首尾格的圆角跟着内层容器走 4px（antd 默认 8px），不要露出尖角；
+   必须带 .ant-table-wrapper .ant-table 才有足够优先级压过 antd 动态注入的 8px 圆角。 */
 .tblwrap .ant-table-container,
+.tblwrap .ant-table-wrapper .ant-table .ant-table-container,
+.tblwrap .ant-table-wrapper .ant-table .ant-table-header,
 .tblwrap .ant-table-container table > thead > tr:first-child > th:first-child,
-.tblwrap .ant-table-container table > thead > tr:first-child > th:last-child {
+.tblwrap .ant-table-container table > thead > tr:first-child > th:last-child,
+.tblwrap .ant-table-wrapper .ant-table .ant-table-container table > thead > tr:first-child > *:first-child,
+.tblwrap .ant-table-wrapper .ant-table .ant-table-container table > thead > tr:first-child > *:last-child {
   border-start-start-radius: var(--inner-radius);
   border-start-end-radius: var(--inner-radius);
 }
 
 /* 长表滚动时表头钉在 .tblwrap 顶部（antd 的 sticky prop 生成 .ant-table-sticky-holder）；
-   补一条淡描边让它和滚动内容分开，底色保持不透明，避免行内容从表头透出来。 */
+   z-index 须高于固定列单元格（td.ant-table-cell-fix-left），并按内层圆角裁剪，避免滚动时行左边框从左上角圆弧处溢出。 */
 .tblwrap .ant-table-sticky-holder {
+  z-index: 4;
+  overflow: hidden;
   background: #fff;
+  border-start-start-radius: var(--inner-radius);
+  border-start-end-radius: var(--inner-radius);
   box-shadow: 0 1px 0 var(--card-border), 0 4px 10px rgba(15, 23, 42, 0.05);
+}
+
+.tblwrap .ant-table-wrapper .ant-table .ant-table-sticky-holder {
+  z-index: 4;
+  overflow: hidden;
+  background: #f8fafc;
+  border-radius: 0;
+}
+
+.tblwrap .ant-table-wrapper .ant-table .ant-table-sticky-holder table > thead > tr:first-child > *:first-child,
+.tblwrap .ant-table-wrapper .ant-table .ant-table-sticky-holder table > thead > tr:first-child > *:last-child {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
 }
 
 /* 结果为空时给角色化引导：极淡点阵 + 品牌浅红圆环，不做成空白表格。 */
@@ -3455,18 +3477,30 @@ body {
 }
 .consolidation-detail-title {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  line-height: 1.25;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  line-height: 1.4;
 }
 .consolidation-detail-title strong {
   color: rgba(0, 0, 0, 0.88);
   font-size: 16px;
 }
-.consolidation-detail-title small {
-  color: rgba(0, 0, 0, 0.45);
-  font-size: 12px;
+.consolidation-detail-title-sep {
+  color: rgba(0, 0, 0, 0.35);
   font-weight: 400;
+}
+.consolidation-detail-title-code,
+.consolidation-detail-title-di {
+  color: rgba(0, 0, 0, 0.65);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.consolidation-detail-title-code.is-missing,
+.consolidation-detail-title-di.is-missing {
+  color: #cf1322;
 }
 .consolidation-detail-body {
   display: flex;

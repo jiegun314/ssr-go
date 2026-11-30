@@ -125,12 +125,33 @@ describe("数据整合结果表", () => {
     renderPanel();
     await user.dblClick(screen.getByText("DI-001").closest("tr")!);
 
-    expect(await screen.findByText("单 Code 详情")).toBeInTheDocument();
+    expect(await screen.findByText("详情")).toBeInTheDocument();
     expect(detailMock).toHaveBeenCalledWith("DI-001");
     expect(await screen.findByText("发码机构")).toBeInTheDocument();
     expect(screen.getByText("药监已匹配")).toBeInTheDocument();
     expect(screen.getByText("PKG-001")).toBeInTheDocument();
     expect(screen.getByText("qa@example.com")).toBeInTheDocument();
+  });
+
+  it("详情标题在同一行展示 详情 - Code - Primary DI，且缺失字段标红", async () => {
+    const user = userEvent.setup();
+    render(
+      <AntApp>
+        <ConsolidationPanel
+          columns={["Catalog or Reference Number", "Primary DI", "Product Name", "Medical Insurance Code"]}
+          rows={[["CODE-009", "DI-009", "监护仪", "MISSING"]]}
+          statuses={["Incomplete"]}
+          counts={{ Ready: 0, Incomplete: 1, Duplicate: 0 }}
+        />
+      </AntApp>,
+    );
+    await user.dblClick(screen.getByText("DI-009").closest("tr")!);
+    const titleEl = (await screen.findByText("详情")).closest(".consolidation-detail-title");
+    expect(titleEl).toHaveTextContent("详情-CODE-009-DI-009");
+    const detailFields = document.querySelector(".consolidation-detail-fields") as HTMLElement;
+    const missingBadge = detailFields.querySelector(".cell-missing");
+    expect(missingBadge).toBeInTheDocument();
+    expect(missingBadge).toHaveTextContent("缺失");
   });
 
   it("没有 Primary DI 时双击只显示本行字段，不查询药监数据", async () => {

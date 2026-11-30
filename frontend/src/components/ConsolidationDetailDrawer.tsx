@@ -17,6 +17,14 @@ type ConsolidationDetailDrawerProps = {
 };
 
 const PRIMARY_DI_NAMES = new Set(["primary di", "primary_di", "primarydi"]);
+const CODE_NAMES = new Set([
+  "catalog or reference number",
+  "material_code",
+  "material code",
+  "code",
+  "物料代码",
+  "规格型号",
+]);
 const STATUS_NAMES = new Set(["status", "状态"]);
 
 function normalize(value: string): string {
@@ -28,12 +36,16 @@ function isMissingValue(value: string): boolean {
   return text === "" || text === "MISSING" || text === "缺失";
 }
 
-function displayValue(value: string): string {
-  return isMissingValue(value) ? "缺失" : value;
+function renderValue(value: string) {
+  return isMissingValue(value) ? <span className="cell-missing">缺失</span> : value;
 }
 
 function primaryDIIndex(columns: string[]): number {
   return columns.findIndex((title) => PRIMARY_DI_NAMES.has(title.trim().toLowerCase()));
+}
+
+function codeIndex(columns: string[]): number {
+  return columns.findIndex((title) => CODE_NAMES.has(title.trim().toLowerCase()));
 }
 
 function conflictText(note: app.ConflictCell | null | undefined): string {
@@ -130,6 +142,9 @@ export function ConsolidationDetailDrawer({
   const primaryIndex = useMemo(() => primaryDIIndex(columns), [columns]);
   const primaryDI = primaryIndex >= 0 ? normalize(cells[primaryIndex]) : "";
   const hasPrimaryDI = primaryIndex >= 0 && !isMissingValue(primaryDI);
+  const codeColIndex = useMemo(() => codeIndex(columns), [columns]);
+  const codeValue = codeColIndex >= 0 ? normalize(cells[codeColIndex]) : "";
+  const hasCode = codeColIndex >= 0 && !isMissingValue(codeValue);
   const statusIndex = useMemo(
     () => columns.findIndex((title) => STATUS_NAMES.has(title.trim().toLowerCase())),
     [columns],
@@ -249,8 +264,19 @@ export function ConsolidationDetailDrawer({
       zIndex={1100}
       title={
         <div className="consolidation-detail-title">
-          <strong>单 Code 详情</strong>
-          <small>{hasPrimaryDI ? `Primary DI ${primaryDI}` : "该行没有 Primary DI"}</small>
+          <strong>详情</strong>
+          {codeColIndex >= 0 ? (
+            <>
+              <span className="consolidation-detail-title-sep">-</span>
+              <span className={`consolidation-detail-title-code${hasCode ? "" : " is-missing"}`}>
+                {hasCode ? codeValue : "缺失"}
+              </span>
+            </>
+          ) : null}
+          <span className="consolidation-detail-title-sep">-</span>
+          <span className={`consolidation-detail-title-di${hasPrimaryDI ? "" : " is-missing"}`}>
+            {hasPrimaryDI ? primaryDI : "无 Primary DI"}
+          </span>
         </div>
       }
       footer={<Button onClick={onClose}>关闭</Button>}
@@ -309,11 +335,11 @@ export function ConsolidationDetailDrawer({
                   <div className="alignment-label">{item.label}</div>
                   <div className="alignment-local">
                     <span className="source-tag">本地</span>
-                    <strong title={item.local}>{displayValue(item.local)}</strong>
+                    <strong title={item.local}>{renderValue(item.local)}</strong>
                   </div>
                   <div className="alignment-nmpa">
                     <span className="source-tag">药监</span>
-                    <strong title={item.nmpa}>{displayValue(item.nmpa)}</strong>
+                    <strong title={item.nmpa}>{renderValue(item.nmpa)}</strong>
                   </div>
                   <div className="alignment-status">
                     {item.match ? (
@@ -352,10 +378,10 @@ export function ConsolidationDetailDrawer({
                     <span>{title}</span>
                     {conflict ? (
                       <Tooltip title={conflict} mouseEnterDelay={0.1}>
-                        <strong>{displayValue(value)}</strong>
+                        <strong>{renderValue(value)}</strong>
                       </Tooltip>
                     ) : (
-                      <strong>{displayValue(value)}</strong>
+                      <strong>{renderValue(value)}</strong>
                     )}
                   </div>
                 );
