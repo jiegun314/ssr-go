@@ -530,17 +530,19 @@ target_dataset:
     Medical Insurance Code:
       category: "NMPA MEDICAL INSURANCE CODE"
       comments: >
-        Multiple medical insurance codes are allowed;
-        they are joined with an English comma.
+        Concatenates medical_insurance_code and serial_number directly;
+        multiple records are joined with an English comma.
       mandatory_status: "required_if_applicable"
       source:
         file: medical_insurance_code
         field:
           - medical_insurance_code
+          - serial_number
       transform:
         type: concatenate
-        # 同一型号有多条医保行时，只合并医保代码本身（不带序列号），用英文逗号连起来；
-        # 顺序与去重由来源的 merge_records 决定。
+        # 同一型号有多条医保行时，每条先直接拼接医保代码与流水号（ABC + DEF → ABCDEF），
+        # 再用英文逗号连起来；顺序与去重由来源的 merge_records 决定。
+        separator: ""
         record_separator: ","
 
     # ── ADDITIONAL PACKAGE CONFIGURATIONS ──

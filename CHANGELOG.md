@@ -7,6 +7,20 @@
 > 运行期按「构建期常量 → git → `config/setting.yaml` 的 `APP_VERSION`」回退。
 > `APP_VERSION` 只是最后的回退值，不随版本发布更新。
 
+## [3.1.16] - 2026-12-04
+
+调整 `Medical Insurance Code` 整合逻辑为直接拼接医保代码与流水号，并支持老用户在线更新时自动无感迁移配置。
+
+### 变更与新增
+
+- **医保编码与流水号直接拼接**：调整 `config/consolidation_mapping.yaml` 中 `Medical Insurance Code` 的字段来源为 `["medical_insurance_code", "serial_number"]`（`separator: ""`），单条记录直接无分隔符拼接（如 `ABC` + `DEF` → `ABCDEF`）；同一型号存在多条记录时仍以英文逗号连接并去重。
+- **配置迁移器定向自动升级**：在 `internal/config/migrator.go` 中新增 `upgradeMedicalInsuranceCodeField` 定向迁移规则，老用户通过在线更新升级重启后，若原配置仍为单字段 `["medical_insurance_code"]`，自动在 `.backup/` 创建快照后升级为 `["medical_insurance_code", "serial_number"]` 并补齐 `separator: ""`，保留其余用户自定义配置与注释。
+
+### 验证
+
+- `go test -count=1 ./...` 全部 Go 单元、集成、契约与黄金基线测试通过；
+- `genlogcolumns --check`、`gofmt` 与 `go vet` 检查通过。
+
 ## [3.1.15] - 2026-11-30
 
 优化单 Code 详情抽屉标题与缺失项展示，并修复整合结果表滚动时左上角圆角漏色问题。

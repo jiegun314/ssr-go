@@ -51,8 +51,11 @@ func TestMergeRecordsConfigContract(t *testing.T) {
 	}
 	source, _ := insuranceColumn["source"].(map[string]any)
 	fieldList, _ := source["field"].([]any)
-	if len(fieldList) != 1 || fieldList[0] != "medical_insurance_code" {
-		t.Errorf("只合并医保代码本身（不带序列号），实际字段 = %v", fieldList)
+	if len(fieldList) != 2 || fieldList[0] != "medical_insurance_code" || fieldList[1] != "serial_number" {
+		t.Errorf("应当直接拼接医保代码与流水号 [medical_insurance_code, serial_number]，实际字段 = %v", fieldList)
+	}
+	if sep, _ := transform["separator"].(string); sep != "" {
+		t.Errorf("导出列的 separator = %#v；want 空串（直接拼接）", transform["separator"])
 	}
 	if _, dead := insuranceColumn["validation"]; dead {
 		t.Error("长度校验是死配置（没有代码读它），应当删掉")

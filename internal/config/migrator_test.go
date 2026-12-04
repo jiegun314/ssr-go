@@ -234,3 +234,109 @@ func TestMigrateConfigFiles_UsersYamlIsNeverTouched(t *testing.T) {
 		t.Errorf("users.yaml 被改动了：%s", string(content))
 	}
 }
+
+func TestMigrateConfigFiles_UpgradesOldMedicalInsuranceCodeField(t *testing.T) {
+	tempDir := t.TempDir()
+	configDir := filepath.Join(tempDir, "config")
+	defaultsDir := filepath.Join(configDir, DefaultsDirectory)
+	if err := os.MkdirAll(defaultsDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, name := range []string{SettingFile, ImportMappingFile, ConsolidationMappingFile, LogColumnsFile} {
+		content, err := os.ReadFile(filepath.Join("..", "..", "config", name))
+		if err != nil {
+			t.Fatalf("读取仓库配置 %s 失败：%v", name, err)
+		}
+		if err := os.WriteFile(filepath.Join(defaultsDir, name), content, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		userContent := string(content)
+		if name == ConsolidationMappingFile {
+			// 模拟老用户旧版配置：只有 medical_insurance_code，没有 serial_number 和 separator: ""
+			userContent = replaceOnceOrFail(t, userContent,
+				"        field:\n          - medical_insurance_code\n          - serial_number",
+				"        field:\n          - medical_insurance_code")
+			userContent = replaceOnceOrFail(t, userContent,
+				"        separator: \"\"\n",
+				"")
+		}
+		if err := os.WriteFile(filepath.Join(configDir, name), []byte(userContent), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	loader := &Loader{
+		Resolver: struct {
+			ConfigDir   string
+			ProjectRoot string
+		}{
+			ConfigDir:   configDir,
+			ProjectRoot: tempDir,
+		},
+	}
+
+	report, err := loader.MigrateConfigFiles()
+	if err != nil {
+		t.Fatalf("迁移失败：%v", err)
+	}
+	if report == nil || len(report.MigratedFiles) != 1 || report.MigratedFiles[0] != ConsolidationMappingFile {
+		t.Fatalf("期望迁移 %s，实际 report = %#v", ConsolidationMappingFile, report)
+	}
+
+	// 校验迁移后 LoadConsolidationMapping 能正确读出新字段与 separator
+	mapping, err := loader.LoadConsolidationMapping()
+	if err != nil {
+		t.Fatalf("加载迁移后配置失败：%v", err)
+	}
+	dataset := mapping["target_dataset"].(map[string]any)
+	fields := dataset["fields"].(map[string]any)
+	col := fields["Medical Insurance Code"].(map[string]any)
+	src := col["source"].(map[string]any)
+	fieldList := src["field"].([]any)
+	if len(fieldList) != 2 || fieldList[0] != "medical_insurance_code" || fieldList[1] != "serial_number" {
+		t.Errorf("迁移后 source.field = %v；want [medical_insurance_code serial_number]", fieldList)
+	}
+	transform := col["transform"].(map[string]any)
+	if sep, ok := transform["separator"].(string); !ok || sep != "" {
+		t.Errorf("迁移后 transform.separator = %#v；want 空串", transform["separator"])
+	}
+
+	// 二次运行应当幂等（无变更）
+	report2, err := loader.MigrateConfigFiles()
+	if err != nil {
+		t.Fatalf("二次迁移检查失败：%v", err)
+	}
+	if report2 != nil {
+		t.Errorf("二次迁移不应再产生变更：%#v", report2)
+	}
+}
+
+func replaceOnceOrFail(t *testing.T, s, oldStr, newStr string) string {
+	t.Helper()
+	if !containsSubstr(s, oldStr) {
+		t.Fatalf("测试模板中未找到预期片段：%q", oldStr)
+	}
+	return replaceFirst(s, oldStr, newStr)
+}
+
+func containsSubstr(s, sub string) bool {
+	return len(sub) == 0 || (len(s) >= len(sub) && indexSubstr(s, sub) >= 0)
+}
+
+func indexSubstr(s, sub string) int {
+	for i := 0; i <= len(s)-len(sub); i++ {
+		if s[i:i+len(sub)] == sub {
+			return i
+		}
+	}
+	return -1
+}
+
+func replaceFirst(s, oldStr, newStr string) string {
+	idx := indexSubstr(s, oldStr)
+	if idx < 0 {
+		return s
+	}
+	return s[:idx] + newStr + s[idx+len(oldStr):]
+}

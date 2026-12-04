@@ -99,6 +99,9 @@ func (loader *Loader) MigrateConfigFiles() (*MigrationReport, error) {
 
 		var addedKeys []string
 		mergeMappingNodes(userRoot, defRoot, "", &addedKeys)
+		if fileName == ConsolidationMappingFile {
+			upgradeMedicalInsuranceCodeField(userRoot, defRoot, &addedKeys)
+		}
 
 		if len(addedKeys) > 0 {
 			var buf bytes.Buffer
@@ -199,6 +202,76 @@ func cloneYamlNode(node *yaml.Node) *yaml.Node {
 		}
 	}
 	return &clone
+}
+
+// upgradeMedicalInsuranceCodeField 定向升级老版本 consolidation_mapping.yaml：
+// 当用户的 target_dataset.fields.Medical Insurance Code.source.field 仍为旧的单元素
+// ["medical_insurance_code"]，且默认配置已升级为 ["medical_insurance_code", "serial_number"] 时，
+// 自动将其升级为与默认配置一致（保留用户其他自定义设置）。
+func upgradeMedicalInsuranceCodeField(userRoot, defRoot *yaml.Node, changedKeys *[]string) {
+	path := []string{"target_dataset", "fields", "Medical Insurance Code", "source"}
+	userSource := findMappingPath(userRoot, path...)
+	defSource := findMappingPath(defRoot, path...)
+	if userSource == nil || defSource == nil {
+		return
+	}
+	userFieldIdx := findMappingKeyValueIndex(userSource, "field")
+	defFieldIdx := findMappingKeyValueIndex(defSource, "field")
+	if userFieldIdx < 0 || defFieldIdx < 0 {
+		return
+	}
+	userField := userSource.Content[userFieldIdx]
+	defField := defSource.Content[defFieldIdx]
+	if !isSingleScalarSequence(userField, "medical_insurance_code") {
+		return
+	}
+	if !isTwoScalarSequence(defField, "medical_insurance_code", "serial_number") {
+		return
+	}
+	userSource.Content[userFieldIdx] = cloneYamlNode(defField)
+	*changedKeys = append(*changedKeys, "target_dataset.fields.Medical Insurance Code.source.field")
+}
+
+func findMappingPath(root *yaml.Node, keys ...string) *yaml.Node {
+	curr := root
+	for _, key := range keys {
+		idx := findMappingKeyValueIndex(curr, key)
+		if idx < 0 {
+			return nil
+		}
+		curr = curr.Content[idx]
+	}
+	return curr
+}
+
+func findMappingKeyValueIndex(node *yaml.Node, key string) int {
+	if node == nil || node.Kind != yaml.MappingNode {
+		return -1
+	}
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		if node.Content[i].Value == key {
+			return i + 1
+		}
+	}
+	return -1
+}
+
+func isSingleScalarSequence(node *yaml.Node, first string) bool {
+	return node != nil &&
+		node.Kind == yaml.SequenceNode &&
+		len(node.Content) == 1 &&
+		node.Content[0].Kind == yaml.ScalarNode &&
+		node.Content[0].Value == first
+}
+
+func isTwoScalarSequence(node *yaml.Node, first, second string) bool {
+	return node != nil &&
+		node.Kind == yaml.SequenceNode &&
+		len(node.Content) == 2 &&
+		node.Content[0].Kind == yaml.ScalarNode &&
+		node.Content[0].Value == first &&
+		node.Content[1].Kind == yaml.ScalarNode &&
+		node.Content[1].Value == second
 }
 
 // rollbackSnapshot 从快照还原被修改的文件

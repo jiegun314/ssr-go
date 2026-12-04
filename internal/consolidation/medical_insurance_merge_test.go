@@ -15,7 +15,7 @@ import (
 const insuranceColumn = "Medical Insurance Code"
 
 // addInsuranceRows 给指定 material_code 追加若干条医保行（编码 = 原编码 + suffix），
-// 返回原编码与追加后的全部编码（来源顺序）。
+// 返回原拼接值（medical_insurance_code + serial_number）与追加后的全部拼接值（来源顺序）。
 func addInsuranceRows(t *testing.T, repository *store.Repository, suffixes ...string) (string, []string) {
 	t.Helper()
 	original := ""
@@ -24,16 +24,18 @@ func addInsuranceRows(t *testing.T, repository *store.Repository, suffixes ...st
 		if len(rows) == 0 {
 			t.Fatal("医保来源没有数据")
 		}
-		original = rows[0]["medical_insurance_code"]
+		origCode := rows[0]["medical_insurance_code"]
+		origSerial := rows[0]["serial_number"]
+		original = origCode + origSerial
 		extra := []store.Row{}
 		for _, suffix := range suffixes {
 			copyRow := store.Row{}
 			for column, value := range rows[0] {
 				copyRow[column] = value
 			}
-			copyRow["medical_insurance_code"] = original + suffix
+			copyRow["medical_insurance_code"] = origCode + suffix
 			extra = append(extra, copyRow)
-			codes = append(codes, original+suffix)
+			codes = append(codes, origCode+suffix+origSerial)
 		}
 		return append(rows, extra...)
 	})
@@ -127,14 +129,17 @@ func TestManyToOneMergesSortedWhenConfigured(t *testing.T) {
 	if len(rows) == 0 {
 		t.Fatal("医保来源没有数据")
 	}
-	original := rows[0]["medical_insurance_code"]
-	smaller := "000AAA-" + original
+	origCode := rows[0]["medical_insurance_code"]
+	origSerial := rows[0]["serial_number"]
+	original := origCode + origSerial
+	smallerCode := "000AAA-" + origCode
+	smaller := smallerCode + origSerial
 	replaceRows(t, repository, "medical_insurance_code", func(rows []store.Row) []store.Row {
 		copyRow := store.Row{}
 		for column, value := range rows[0] {
 			copyRow[column] = value
 		}
-		copyRow["medical_insurance_code"] = smaller
+		copyRow["medical_insurance_code"] = smallerCode
 		return append(rows, copyRow)
 	})
 
@@ -180,7 +185,7 @@ func TestManyToOneMergesDistinctItemsOnce(t *testing.T) {
 	service, _, repository := consolidated(t)
 	original := ""
 	replaceRows(t, repository, "medical_insurance_code", func(rows []store.Row) []store.Row {
-		original = rows[0]["medical_insurance_code"]
+		original = rows[0]["medical_insurance_code"] + rows[0]["serial_number"]
 		copyRow := store.Row{}
 		for column, value := range rows[0] {
 			copyRow[column] = value
@@ -200,6 +205,34 @@ func TestManyToOneMergesDistinctItemsOnce(t *testing.T) {
 		}
 		if got := row.Values[insuranceColumn]; got != original {
 			t.Errorf("%s = %q；同一编码只该出现一次（want %q）", insuranceColumn, got, original)
+		}
+	}
+}
+
+// TestMedicalInsuranceCodeConcatenatesWithSerialNumber 验证 medical_insurance_code 与
+// serial_number 直接拼接（如 ABC + DEF → ABCDEF）。
+func TestMedicalInsuranceCodeConcatenatesWithSerialNumber(t *testing.T) {
+	service, _, repository := consolidated(t)
+	replaceRows(t, repository, "medical_insurance_code", func(rows []store.Row) []store.Row {
+		for index := range rows {
+			if rows[index]["material_code"] == "000MAT-001" {
+				rows[index]["medical_insurance_code"] = "ABC"
+				rows[index]["serial_number"] = "DEF"
+			}
+		}
+		return rows
+	})
+
+	outcome, err := service.Consolidate()
+	if err != nil {
+		t.Fatalf("整合失败：%v", err)
+	}
+	for _, row := range outcome.Rows {
+		if row.Values[service.Config.BaseKeyField] != "000MAT-001" {
+			continue
+		}
+		if got := row.Values[insuranceColumn]; got != "ABCDEF" {
+			t.Errorf("%s = %q；want ABCDEF", insuranceColumn, got)
 		}
 	}
 }
