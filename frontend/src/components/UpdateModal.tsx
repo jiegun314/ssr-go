@@ -135,9 +135,8 @@ export function UpdateModal({
         <Alert
           type="success"
           showIcon
-          icon={<ShieldCheck size={18} style={{ color: "#16a34a" }} />}
-          message="数据与参数保护已激活"
-          description="本次更新将自动保留您的数据库、历史整合记录与个性化参数设置，无需重新配置。"
+          icon={<ShieldCheck size={16} style={{ color: "#16a34a" }} />}
+          message="更新时将自动保留本地数据库与个性化参数设置"
           style={{ marginBottom: 14 }}
         />
 

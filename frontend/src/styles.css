@@ -354,13 +354,6 @@ body {
   color: var(--brand-red-deep);
 }
 
-.consolidation-hint {
-  margin-left: 10px;
-  font-size: 12px;
-  font-weight: 400;
-  color: rgba(0, 0, 0, 0.45);
-}
-
 .consolidation-card > .ant-card-head .ant-card-extra {
   flex: 0 0 auto;
   display: flex;
@@ -3581,10 +3574,6 @@ body {
   background: color-mix(in srgb, var(--danger-red) 5%, #fff);
   box-shadow: inset 2px 0 0 var(--danger-red);
 }
-.consolidation-detail-status strong {
-  color: var(--brand-red-deep);
-  font-weight: 600;
-}
 .consolidation-detail-nmpa .nmpa-detail {
   gap: 14px;
 }
@@ -3622,12 +3611,6 @@ body {
   border-radius: var(--inner-radius);
   font-size: 12px;
   color: #475569;
-}
-
-.facet-filter-label {
-  font-weight: 600;
-  color: #334155;
-  white-space: nowrap;
 }
 
 .facet-filter-tags {
@@ -3716,11 +3699,6 @@ body {
   font-size: 14px;
   font-weight: 600;
   color: #1e293b;
-}
-
-.detail-alignment-header small {
-  font-size: 11px;
-  color: #64748b;
 }
 
 .detail-alignment-grid {

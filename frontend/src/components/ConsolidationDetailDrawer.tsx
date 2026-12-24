@@ -75,7 +75,6 @@ function NMPADetailBody({ detail }: { detail: NMPADeviceDetail }) {
       <div className="nmpa-detail-tags">
         <Tag color="blue">{detail.versionStatus || "版本未知"}</Tag>
         <Tag>{detail.productCategory || "未分类"}</Tag>
-        <span>共 {groups.reduce((sum, group) => sum + (group.fields?.length ?? 0), 0)} 个字段</span>
       </div>
       {groups.map((group) => (
         <section className="nmpa-detail-group" key={group.title}>
@@ -284,7 +283,6 @@ export function ConsolidationDetailDrawer({
       <div className="consolidation-detail-body">
         <div className="consolidation-detail-summary">
           <Tag className={`result-status result-status-${status}`}>{statusLabel(status)}</Tag>
-          <span>整合字段 {fields.length} 个</span>
           {!hasPrimaryDI ? (
             <Tag>未查询药监数据</Tag>
           ) : nmpaLoading ? (
@@ -324,7 +322,6 @@ export function ConsolidationDetailDrawer({
           <div className="detail-key-alignment">
             <div className="detail-alignment-header">
               <h4>核心身份与药监官方库比对</h4>
-              <small>绿色表示完全一致，橙色表示存在差异</small>
             </div>
             <div className="detail-alignment-grid">
               {diffItems.map((item, idx) => (
@@ -360,13 +357,9 @@ export function ConsolidationDetailDrawer({
           <section className="consolidation-detail-pane">
             <header>
               <h4>整合行字段</h4>
-              <span>全部 {fields.length} 个字段</span>
+              <span>{fields.length} 项</span>
             </header>
             <div className="consolidation-detail-fields">
-              <div className="consolidation-detail-field consolidation-detail-status">
-                <span>整合状态</span>
-                <strong>{statusLabel(status)}</strong>
-              </div>
               {fields.map(({ title, value, index }) => {
                 const note = notes[index];
                 const conflict = conflictText(note);
@@ -392,7 +385,6 @@ export function ConsolidationDetailDrawer({
           <section className="consolidation-detail-pane consolidation-detail-nmpa">
             <header>
               <h4>药监 UDI 数据</h4>
-              <span>{hasPrimaryDI ? "按 Primary DI 查询本机药监库" : "无 Primary DI，跳过查询"}</span>
             </header>
             {!hasPrimaryDI ? (
               <Alert

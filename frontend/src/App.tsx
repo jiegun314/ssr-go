@@ -975,12 +975,7 @@ export default function App() {
             <Card
               className={`card grow consolidation-card${canConsolidate ? "" : " consolidation-card-locked"}`}
               size="small"
-              title={
-                <span className="consolidation-name">
-                  数据整合
-                  <span className="consolidation-hint">· 双击行查看单 Code 详情</span>
-                </span>
-              }
+              title={<span className="consolidation-name">数据整合</span>}
               extra={
                 // D：标题靠左，右侧形成一条动作区：刷新 / 导出 / 白底红字「整合」。
                 // 没有整合权限时只保留「只读」标签。

@@ -909,7 +909,6 @@ export function ConsolidationPanel({
       </div>
       {statusFilter === "Incomplete" && missingFacetStats.length > 0 ? (
         <div className="facet-filter-strip" role="region" aria-label="缺失原因二级筛选">
-          <span className="facet-filter-label">缺失原因下钻：</span>
           <div className="facet-filter-tags">
             <span
               className={`facet-filter-chip${missingFieldFilter === null ? " is-active" : ""}`}
